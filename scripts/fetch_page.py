@@ -11,7 +11,6 @@
 """
 import argparse
 import json
-import mimetypes
 import os
 import re
 import shutil
@@ -62,6 +61,13 @@ def login(profile, url):
     return True
 
 
+def picture(data):
+    """내용으로 본 그림 확장자. 원본 저장소는 형식을 octet-stream으로 보내기도 한다."""
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return ".webp"
+    return {b"\x89PNG": ".png", b"\xff\xd8\xff": ".jpg", b"GIF8": ".gif"}.get(data[:3] if data[:3] == b"\xff\xd8\xff" else data[:4])
+
+
 def visit(pw, a):
     """작품을 읽고 그림을 받는다. 가려져 있으면 None."""
     from playwright.sync_api import Error
@@ -81,15 +87,19 @@ def visit(pw, a):
         for n, image in enumerate(data["images"][:20], 1):
             if not image["src"].startswith("http"):
                 continue
-            try:
-                got = browser.request.get(image["src"], timeout=20000)
-            except Error:
-                continue
-            kind = got.headers.get("content-type", "").split(";")[0]
-            if got.ok and kind.startswith("image/"):
-                name = f"{n:02d}{mimetypes.guess_extension(kind) or '.webp'}"
+            # 화면에는 축소판이 뜬다. 주소 뒤에 원본 주소가 붙어 있으면 그것부터 받는다.
+            for src in dict.fromkeys((re.sub(r"^.*?/cdn-cgi/image/[^/]+/(?=https?:)", "", image["src"]), image["src"])):
+                try:
+                    got = browser.request.get(src, timeout=20000)
+                except Error:
+                    continue
+                ending = picture(got.body()) if got.ok else None
+                if not ending:
+                    continue
+                name = f"{n:02d}{ending}"
                 (a.out / "images" / name).write_bytes(got.body())
                 image["file"] = f"images/{name}"
+                break
         return data
     finally:
         browser.close()

@@ -37,7 +37,7 @@ def spans(needle, hay):
 STOP = {"추천 캐릭터", "이 스토리와 비슷해요", "사용자 랭킹", "업데이트 정보", "생성일"}
 CHROME = {"팔로우", "팔로잉", "플레이", "대화", "대화하기", "상세정보", "상세 정보", "상세 정보 닫기", "닫기", "더보기", "더 보기", "접기", "전체보기",
           "미리보기", "정보", "댓글", "시작 설정", "대화 프로필", "프롤로그", "프로필 상세", "커스텀 템플릿", "제작자 커스텀", "B ONLY",
-          "상세 설명", "시리즈", "좋아요순", "좋아요 많은 순", "등록", "댓글 고정", "|"}
+          "상세 설명", "시리즈", "좋아요순", "좋아요 많은 순", "등록", "이 작품 쿠지 오픈 요청하기", "댓글 고정", "|"}
 COUNT = re.compile(r"^\|?\s*[\d,.]+\s*[KM만천]?건?$")
 
 
@@ -100,7 +100,7 @@ def write_source(page, out, me=None):
     failed = [s["name"] for s in page.get("starts", []) if s.get("failed")]
     if failed:
         print("읽지 못한 시작 설정:", ", ".join(failed), "- 직접 골라 읽어 채우세요.")
-    out.write_text("\n".join(lines) + "\n", "utf-8")
+    out.write_text("\n".join(lines) + "\n", "utf-8", newline="\n")
 
 
 def fill(plan, source):
