@@ -87,7 +87,10 @@
     }
 
     // 그림은 댓글 탭을 열기 전에 모은다. 뒤에 모으면 댓글 쓴 사람들의 프로필 사진이 섞인다.
-    const images = [...root().querySelectorAll("img")].filter(i => i.naturalWidth >= 200 && shown(i))
+    // 한 화면에 이어지는 추천작과 댓글 목록부터도 작품 그림이 아니다.
+    const rest = [...root().querySelectorAll("*")].find(e => !e.children.length && shown(e) && !e.closest("[role=tab]") && /^(추천 캐릭터|이 스토리와 비슷해요|댓글)$/.test(says(e)));
+    const images = [...root().querySelectorAll("img")].filter(i => i.naturalWidth >= 200 && shown(i) && i.alt !== "avatar")
+        .filter(i => !rest || rest.compareDocumentPosition(i) & Node.DOCUMENT_POSITION_PRECEDING)
         .map(i => ({ src: i.currentSrc || i.src, w: i.naturalWidth, h: i.naturalHeight, alt: i.alt }))
         .filter((i, k, list) => list.findIndex(j => j.src === i.src) === k);
 

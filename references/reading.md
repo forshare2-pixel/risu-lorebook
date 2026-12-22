@@ -4,7 +4,7 @@
 
 1. 되는 방법을 위에서부터 고른다.
    - 사용자의 브라우저를 조작하는 도구가 있으면(pc-browser, Chrome MCP 등) 링크를 열고 `scripts/read_page.js`를 eval로 실행한다. 예: `pc-browser open <링크>` 뒤 `pc-browser eval --stdin < scripts/read_page.js`.
-   - 사용자의 컴퓨터에서 돌고 있으면 `python3 scripts/fetch_page.py <링크> -o <작업 폴더>`. 창이 뜨면 처음 한 번만 사용자가 로그인한다. `source.txt`와 `images/`까지 한 번에 생기므로 2번은 건너뛴다.
+   - 사용자의 컴퓨터에서 돌고 있으면 `python3 scripts/fetch_page.py <링크> -o <작업 폴더>`. 로그인이 필요하면 크롬 창이 뜨니, 로그인해서 작품이 보이면 창을 닫아 달라고 알린다. 처음 한 번만 하면 된다. `source.txt`와 `images/`까지 한 번에 생기므로 2번은 건너뛴다.
    - 둘 다 안 되면(웹 채팅, 원격 서버) 북마크 단추를 안내한다. `fetch_page.py --bookmarklet`이 출력한 주소를 북마크로 저장하고, 작품 페이지에서 누르면 내용이 담긴 `.json`이 내려받아진다. 그 파일을 받아 이어서 한다. 글을 복사해 붙여 줘도 된다.
 2. 얻은 JSON을 정리한다: `python3 scripts/risu_book.py source page.json -o source.txt --me "화면에 찍힌 내 이름"`. 메뉴·추천작·남의 댓글이 빠지고, 소개, 시작 설정마다의 장면, 정보, 제작자 댓글이 `## 제목`으로 나뉜다. 구역마다 줄 번호가 출력되니 `first_mes_lines`와 `alternate_lines`에 그대로 쓴다. 크랙은 이름을 자동으로 찾으므로 `--me`가 필요 없다.
 3. "읽지 못한 시작 설정"이 나오면 그 설정만 직접 골라 읽어 `(읽지 못함)` 자리를 채운다. 다른 설정의 글로 대신하지 않는다.
