@@ -17,7 +17,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 READER = Path(__file__).with_name("read_page.js").read_text("utf-8").strip()
-GATE = re.compile(r"세이프티 필터가 적용된|로그인이 필요|로그인 후 이용|sign in to continue|log in to continue", re.I)
+GATE = re.compile(r"세이프티 필터가 적용된|세이프티 필터 적용 스토리|성인 인증이 필요해요|로그인이 필요|로그인 후 이용|sign in to continue|log in to continue", re.I)
 
 
 def bookmarklet():
