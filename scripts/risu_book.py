@@ -3,6 +3,8 @@
 
   risu_book.py check plan.json              오류가 있으면 종료 코드 1
   risu_book.py build plan.json -o 결과폴더   검사를 통과해야 파일을 만든다
+  risu_book.py source page.json -o source.txt [--me 이름]
+                                            read_page.js 결과에서 작품의 글만 남긴다
 """
 import argparse
 import base64
@@ -29,6 +31,76 @@ def spans(needle, hay):
     while needle and at >= 0:
         yield at, at + len(needle)
         at = hay.find(needle, at + 1)
+
+
+# ---- 읽은 페이지 정리
+STOP = {"추천 캐릭터", "이 스토리와 비슷해요", "사용자 랭킹", "업데이트 정보", "생성일"}
+CHROME = {"팔로우", "팔로잉", "플레이", "대화", "대화하기", "상세정보", "상세 정보", "상세 정보 닫기", "닫기", "더보기", "더 보기", "접기", "전체보기",
+          "미리보기", "정보", "댓글", "시작 설정", "대화 프로필", "프롤로그", "프로필 상세", "커스텀 템플릿", "제작자 커스텀", "B ONLY",
+          "상세 설명", "시리즈", "좋아요순", "좋아요 많은 순", "등록", "댓글 고정", "|"}
+COUNT = re.compile(r"^\|?\s*[\d,.]+\s*[KM만천]?건?$")
+
+
+def tidy(lines, me):
+    out = []
+    for line in (x.strip() for x in lines):
+        if line and line not in CHROME and not COUNT.match(line):
+            if len(me) > 1:
+                line = line.replace(me, "{{user}}")
+            elif me:  # 한 글자 이름은 조사나 문장부호가 붙은 자리만 되돌린다
+                line = re.sub(rf"(?<![\w/.:%]){re.escape(me)}(?=(를|을|의|가|이|은|는|와|과|도|만|에게|만은|씨|님)(?![가-힣])|\s*\||,\s*당신)|(?<=👤 ){re.escape(me)}$", "{{user}}", line)
+            out.append(line)
+    return out
+
+
+def cut(text, first=None, after=None):
+    lines = [x.strip() for x in text.split("\n")]
+    if after in lines:
+        lines = lines[lines.index(after) + 1:]
+    if first in lines:
+        lines = lines[lines.index(first):]
+    # "댓글"은 탭 이름이기도 하다. 바로 뒤에 개수가 오는 것만 댓글 목록의 시작이다.
+    end = next((i for i, x in enumerate(lines) if i and (x in STOP or x == "댓글" and COUNT.match("".join(lines[i + 1:i + 2])))), len(lines))
+    return lines[:end]
+
+
+def to_source(page, me=None):
+    """[(제목, 줄들)]. 소개, 시작 설정마다의 장면, 정보, 제작자 댓글 순서다."""
+    me = me if me is not None else page.get("me", "")
+    title = re.split(r"\s*\|\s*(?=[^|]*$)", page.get("title", ""))[0].strip()
+    body = cut(page["text"], title, "프로필 상세" if "프로필 상세" in page["text"] else None)
+    scene = lambda lines: next((i + 1 for i, x in enumerate(lines) if x == "프롤로그"), next((i + 1 for i, x in enumerate(lines) if x == "시작 설정"), None))
+    at = next((i for i, x in enumerate(body) if x == "시작 설정"), len(body))
+    parts = [("소개", tidy(body[:at], me))]
+    starts = page.get("starts") or ([{"name": "기본", "text": page["text"]}] if at < len(body) else [])
+    for s in starts:
+        if s.get("failed"):
+            parts.append((f"시작 설정: {s['name']}", ["(읽지 못함)"]))
+            continue
+        lines = cut(s["text"], title, "프로필 상세" if "프로필 상세" in s["text"] else None)
+        lines = lines[scene(lines) or len(lines):]
+        lines = lines[1:] if lines and lines[0] == s["name"] else lines
+        parts.append((f"시작 설정: {s['name']}", tidy(lines, me)))
+    seen = {x for _, p in parts for x in p}
+    for t in page.get("tabs", []):
+        if not t["name"].startswith("댓글"):
+            parts.append((t["name"], [x for x in tidy(cut(t["text"]), me) if x not in seen]))
+    if page.get("comments"):
+        parts.append(("제작자 댓글", tidy("\n".join(page["comments"]).split("\n"), me)))
+    return title, [(n, p) for n, p in parts if p]
+
+
+def write_source(page, out, me=None):
+    title, parts = to_source(page, me)
+    lines = [f"## {title} · {page.get('url', '')}"]
+    for name, body in parts:
+        lines.append(f"## {name}")
+        print(f"{name}: {len(lines) + 1}-{len(lines) + len(body)}줄")
+        lines += body
+    failed = [s["name"] for s in page.get("starts", []) if s.get("failed")]
+    if failed:
+        print("읽지 못한 시작 설정:", ", ".join(failed), "- 직접 골라 읽어 채우세요.")
+    out.write_text("\n".join(lines) + "\n", "utf-8")
 
 
 def fill(plan, source):
@@ -171,7 +243,7 @@ def check(plan, source):
     left, at = [], 0
     for unit in re.split(r"(?<=[.!?。…])\s+|\n+", source):
         size = len(squash(unit))
-        if size and re.search(r"\w", unit) and sum(covered[at:at + size]) < size * COVERED:
+        if size and re.search(r"\w", unit) and not unit.startswith("## ") and sum(covered[at:at + size]) < size * COVERED:
             left.append(unit.strip())
         at += size
     bad += [f"원문에서 빠진 문장: '{u[:60]}'" for u in left]
@@ -242,10 +314,17 @@ mimetypes.add_type("image/webp", ".webp")
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("command", choices=("check", "build"))
+    p.add_argument("command", choices=("check", "build", "source"))
     p.add_argument("plan", type=Path)
     p.add_argument("-o", "--out", type=Path, default=Path("."))
+    p.add_argument("--me", help="화면에 찍힌 내 이름. {{user}}로 되돌린다")
     a = p.parse_args()
+    if a.command == "source":
+        page = json.loads(a.plan.read_text("utf-8"))
+        page = json.loads(page) if isinstance(page, str) else page
+        out = a.out / "source.txt" if a.out.is_dir() else a.out
+        write_source(page, out, a.me)
+        return 0
     plan = json.loads(a.plan.read_text("utf-8"))
     source = (a.plan.parent / plan["source"]).read_text("utf-8") if plan.get("source") else ""
     fill(plan, source)

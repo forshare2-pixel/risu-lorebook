@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """내 컴퓨터의 크롬으로 작품 링크 하나를 열어 화면에 보이는 글과 그림을 저장한다.
 
-  fetch_page.py <링크> -o 폴더     page.json, page.txt, images/ 를 만든다
+  fetch_page.py <링크> -o 폴더     page.json, source.txt, images/ 를 만든다
   fetch_page.py --bookmarklet     설치 없이 쓰는 북마크 단추 주소를 출력한다
 
 전용 프로필(~/.risu-lorebook/profile)을 쓰므로 로그인은 처음 한 번만 한다. 로그인이나 성인 설정이
@@ -41,6 +41,7 @@ def main():
     p.add_argument("-o", "--out", type=Path, default=Path("."))
     p.add_argument("--wait", type=int, default=300, help="로그인을 기다리는 초")
     p.add_argument("--profile", type=Path, default=Path.home() / ".risu-lorebook" / "profile")
+    p.add_argument("--me", help="화면에 찍히는 내 이름. {{user}}로 되돌린다")
     p.add_argument("--headless", action="store_true", help="창 없이. 이미 로그인했거나 로그인이 필요 없을 때")
     p.add_argument("--bookmarklet", action="store_true")
     a = p.parse_args()
@@ -98,7 +99,8 @@ def main():
         finally:
             browser.close()
     (a.out / "page.json").write_text(json.dumps(data, ensure_ascii=False, indent=1), "utf-8")
-    (a.out / "page.txt").write_text(data["text"], "utf-8")
+    import risu_book
+    risu_book.write_source(data, a.out / "source.txt", a.me)
     print(f"{data['title']} · 글 {len(data['text'])}자 · 그림 {sum('file' in i for i in data['images'])}장 · {a.out}")
     return 0
 

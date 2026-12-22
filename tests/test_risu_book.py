@@ -70,6 +70,18 @@ class Check(unittest.TestCase):
                              (lambda p: p["entries"].append({"name": "x", "keys": ["한솔"], "content": "y"}), "함께 있습니다")):
             self.assertIn(text, self.errors(change))
 
+    def test_source_cleanup(self):
+        top = "프로필 상세\n1\n|\n11\n작가\n팔로우\n안개항\n51,882\n등대 이야기. 1, 당신은 누구인가\n#항구\n댓글\n시작 설정\n{}\n닫기\n생성일\n2026.01.01\n추천 캐릭터\n남의 작품\n댓글\n144\n남의 댓글"
+        page = {"title": "안개항 | 어떤챗", "url": "u", "text": top.format("첫날\n종이 울린다. 1는 눈을 떴다. 1일차 11:12"),
+                "starts": [{"name": "첫날", "text": top.format("첫날\n종이 울린다. 1는 눈을 떴다. 1일차 11:12")},
+                           {"name": "한 달 뒤", "text": top.format("한 달 뒤\n배가 돌아왔다.\n👤 1")}, {"name": "비밀", "failed": True, "text": ""}],
+                "tabs": [{"name": "댓글", "text": "남의 댓글"}], "comments": ["명령어 !종"]}
+        title, parts = rb.to_source(page, "1")
+        self.assertEqual(title, "안개항")
+        self.assertEqual(parts, [("소개", ["안개항", "등대 이야기. {{user}}, 당신은 누구인가", "#항구"]),
+                                 ("시작 설정: 첫날", ["종이 울린다. {{user}}는 눈을 떴다. 1일차 11:12"]),
+                                 ("시작 설정: 한 달 뒤", ["배가 돌아왔다.", "👤 {{user}}"]), ("시작 설정: 비밀", ["(읽지 못함)"]), ("제작자 댓글", ["명령어 !종"])])
+
     def test_build(self):
         with tempfile.TemporaryDirectory() as d:
             d = Path(d); (d / "s.txt").write_text(SOURCE, "utf-8")

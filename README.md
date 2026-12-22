@@ -36,7 +36,7 @@ Claude Code: 이 폴더를 `~/.claude/skills/risu-lorebook`에 둡니다. `SKILL
 | 사이트 | 상태 |
 |---|---|
 | 베이비챗 | 작품 페이지 읽기와 카드 변환 확인 |
-| 크랙 | 일반 작품 페이지 읽기 확인. 카드 변환과 성인 작품은 미확인. 한국 IP에서만 열립니다 |
+| 크랙 | 일반·성인 작품과 여러 시작 설정 읽기 확인. 한국 IP에서만 열립니다 |
 
 그 밖의 사이트도 화면에 글이 보이면 시도할 수 있고, 안 되면 글을 붙여 넣으면 됩니다.
 
@@ -46,4 +46,4 @@ Claude Code: 이 폴더를 `~/.claude/skills/risu-lorebook`에 둡니다. `SKILL
 - 작품의 저작권은 작가에게 있습니다. 만든 카드는 혼자 쓰고, 공유하려면 작가의 허락을 받으세요.
 - 제작자의 비공개 프롬프트와 로어북은 가져오지 않습니다.
 
-`examples/`는 직접 지은 세계관입니다. 시험: `python3 tests/test_risu_book.py`
+`examples/`는 직접 지은 세계관입니다. 시험: `python3 tests/test_risu_book.py`, `python3 tests/test_reader.py`(playwright 필요)
