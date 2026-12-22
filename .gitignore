@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+page.json
+page.txt
+source.txt
+images/
+out/
