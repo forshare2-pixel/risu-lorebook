@@ -86,6 +86,11 @@
         starts.push(failed ? { name: names[i], failed, text: "" } : { name: names[i], text: now });
     }
 
+    // 그림은 댓글 탭을 열기 전에 모은다. 뒤에 모으면 댓글 쓴 사람들의 프로필 사진이 섞인다.
+    const images = [...root().querySelectorAll("img")].filter(i => i.naturalWidth >= 200 && shown(i))
+        .map(i => ({ src: i.currentSrc || i.src, w: i.naturalWidth, h: i.naturalHeight, alt: i.alt }))
+        .filter((i, k, list) => list.findIndex(j => j.src === i.src) === k);
+
     // 작품 안의 정보·댓글 탭
     const tabs = [], wanted = /^(정보|상세|상세 ?정보|소개|댓글|about|info|details|comments?)( ?[\d,.]+)?$/i;
     for (const name of [...root().querySelectorAll("[role=tab]")].filter(shown).map(says).filter(n => wanted.test(n))) {
@@ -113,7 +118,6 @@
         url: location.href, title: document.title, opened, text, starts, tabs, comments,
         me: at >= 0 ? lines[at + 1] : "",
         links: [...new Set([...root().querySelectorAll("a[href^=http]")].map(a => a.href))],
-        images: [...root().querySelectorAll("img")].filter(i => i.naturalWidth >= 200)
-            .map(i => ({ src: i.currentSrc || i.src, w: i.naturalWidth, h: i.naturalHeight, alt: i.alt }))
+        images
     });
 })()

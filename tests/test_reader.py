@@ -10,7 +10,7 @@ SCENES = {"첫날": "종이 울린다", "한 달 뒤": "배가 돌아왔다"}
 BASE = """<meta charset=utf-8><title>안개항 | 어떤챗</title><main><h1>안개항</h1><p id=more>소개</p>
 <button onclick="more.append(' 숨은 설정');this.remove()">더보기</button><div id=pick></div><p id=scene>종이 울린다</p>
 <div role=tablist><button role=tab aria-selected=true aria-controls=p1>미리보기</button><button role=tab aria-selected=false aria-controls=p2>댓글</button></div>
-<div role=tabpanel id=p1>미리</div><div role=tabpanel id=p2 hidden>댓글<br>2건<br>작가<br>제작자<br>2024.12.30<br>명령어 !종<br>3<br>1<br>독자<br>궁극의 팬<br>남의 댓글<br>1<br>1</div></main>
+<img alt=표지 src='data:image/svg+xml,%%3Csvg xmlns=%%22http://www.w3.org/2000/svg%%22 width=%%22300%%22 height=%%22300%%22/%%3E'><div role=tabpanel id=p1>미리</div><div role=tabpanel id=p2 hidden>댓글<br>2건<br>작가<br>제작자<br>2024.12.30<br>명령어 !종<br>3<br>1<br>독자<br>궁극의 팬<br>남의 댓글<br>1<br>1<img alt=독자 src='data:image/svg+xml,%%3Csvg xmlns=%%22http://www.w3.org/2000/svg%%22 width=%%22300%%22 height=%%22300%%22/%%3E%%20'></div></main>
 <script>const S=%s;let at='첫날';function set(n){at=n;scene.textContent=S[n];draw()}
 document.querySelectorAll('[role=tab]').forEach(t=>t.onclick=()=>{document.querySelectorAll('[role=tab]').forEach(x=>{const on=x===t;x.setAttribute('aria-selected',on);document.getElementById(x.getAttribute('aria-controls')).hidden=!on})});</script>""" % json.dumps(SCENES, ensure_ascii=False)
 # 키보드로만 고를 수 있는 목록. stuck이면 골라도 바뀌지 않는다.
@@ -46,6 +46,7 @@ class Reader(unittest.TestCase):
                     self.assertNotIn("failed", s)
                     self.assertIn(SCENES[s["name"]], s["text"])
                 self.assertIn("숨은 설정", d["text"])
+                self.assertEqual([i["alt"] for i in d["images"]], ["표지"], "댓글 쓴 사람의 그림은 빼고")
                 self.assertEqual(d["comments"], ["명령어 !종"], "제작자 댓글만 고른다")
 
     def test_choice_that_does_not_apply(self):
